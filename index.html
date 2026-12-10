@@ -374,14 +374,29 @@
 
     .result-score {
       width: fit-content;
-      margin: 0 auto 24px;
+      margin: 0 auto 12px;
       padding: 10px 18px;
       border: 1px solid var(--line);
       border-radius: 999px;
       font-weight: 800;
     }
 
-    .result-screen .primary-button { margin-inline: auto; }
+    .mission-report {
+      margin: 0 auto 24px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--accent-soft);
+    }
+
+    .mission-report h2 { font-size: 1.1rem; }
+    .mission-report p { margin: 8px 0 0; line-height: 1.5; }
+    .mission-report .report-detail { color: var(--muted); font-size: .88rem; }
+    .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .copy-status { min-height: 1.5em; margin: 10px 0 0; color: var(--muted); font-size: .88rem; }
+    .copy-fallback { width: 100%; margin-top: 10px; padding: 10px; font: inherit; }
+    .copy-fallback[hidden] { display: none; }
+
     .footer-note { margin: 17px 0 0; color: var(--muted); font-size: .75rem; text-align: center; }
 
     .sparkle {
@@ -497,6 +512,8 @@
       let current = 0;
       let score = 0;
       let answered = false;
+      let questionStarted;
+      let slowest = null;
 
       function updateProgress(completed) {
         progress.setAttribute("aria-valuenow", String(completed));
@@ -523,11 +540,16 @@
           answersEl.append(button);
         });
         updateProgress(current);
+        questionStarted = performance.now();
       }
 
       function selectAnswer(selected) {
         if (answered) return;
         answered = true;
+        const elapsed = performance.now() - questionStarted;
+        if (!slowest || elapsed > slowest.elapsed) {
+          slowest = { question: questions[current].question, elapsed };
+        }
         const item = questions[current];
         const buttons = answersEl.querySelectorAll(".answer");
         buttons.forEach(button => { button.disabled = true; });
@@ -557,6 +579,9 @@
         const percentage = score / questions.length;
         const reaction = percentage === 1 ? "🏆" : percentage >= .7 ? "🚀" : percentage >= .4 ? "🌟" : "🛸";
         const title = percentage === 1 ? "Out of this world!" : percentage >= .7 ? "Stellar work!" : percentage >= .4 ? "Nice exploring!" : "Keep reaching for the stars!";
+        const rank = percentage === 1 ? "Cosmic Commander" : percentage >= .7 ? "Star Captain" : percentage >= .4 ? "Space Explorer" : "Cadet";
+        const slowestText = `${slowest.question} (${(slowest.elapsed / 1000).toFixed(1)}s)`;
+        const reportText = `Orbit Academy mission report\nScore: ${score}/${questions.length} (${Math.round(percentage * 100)}%)\nRank: ${rank}\nSlowest question: ${slowestText}`;
         const message = percentage === 1
           ? "A perfect mission! The cosmos has no secrets from you."
           : percentage >= .7
@@ -572,13 +597,42 @@
             <h1 id="result-title" aria-describedby="result-score-announcement" tabindex="-1">${title}</h1>
             <p class="visually-hidden" id="result-score-announcement">You scored ${score} out of ${questions.length}.</p>
             <p class="result-copy">${message}</p>
-            <div class="result-score" aria-hidden="true">You scored <span id="result-score">0</span> out of ${questions.length}</div>
-            <button class="primary-button" id="restart-button" type="button">Play again <span aria-hidden="true">↻</span></button>
+            <section class="mission-report" aria-labelledby="report-title">
+              <h2 id="report-title">Mission report</h2>
+              <div class="result-score">Score: <span id="result-score" aria-hidden="true">0</span><span class="visually-hidden">${score}</span> / ${questions.length} (${Math.round(percentage * 100)}%)</div>
+              <p><strong>Rank:</strong> ${rank}</p>
+              <p class="report-detail"><strong>Slowest question:</strong> <span id="slowest-question"></span></p>
+            </section>
+            <div class="result-actions">
+              <button class="primary-button" id="copy-button" type="button">Copy result</button>
+              <button class="primary-button" id="restart-button" type="button">Play again <span aria-hidden="true">↻</span></button>
+            </div>
+            <p class="copy-status" id="copy-status" role="status"></p>
+            <textarea class="copy-fallback" id="copy-fallback" aria-label="Mission report to copy" rows="4" readonly hidden></textarea>
           </section>`;
+        document.getElementById("slowest-question").textContent = slowestText;
         footerNote.textContent = "Thanks for exploring with Orbit Academy";
         document.getElementById("restart-button").addEventListener("click", restart);
+        document.getElementById("copy-button").addEventListener("click", () => copyReport(reportText));
         document.getElementById("result-title").focus();
         animateResultScore(score);
+      }
+
+      async function copyReport(text) {
+        const status = document.getElementById("copy-status");
+        const fallback = document.getElementById("copy-fallback");
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+          await navigator.clipboard.writeText(text);
+          fallback.hidden = true;
+          status.textContent = "Mission report copied!";
+        } catch {
+          fallback.value = text;
+          fallback.hidden = false;
+          fallback.focus();
+          fallback.select();
+          status.textContent = "Couldn't copy automatically. Copy the selected report below.";
+        }
       }
 
       function animateResultScore(target) {
