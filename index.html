@@ -353,6 +353,18 @@
     .result-screen .eyebrow { margin-bottom: 10px; }
     .result-screen h1 { font-size: clamp(2rem, 7vw, 3rem); }
 
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .result-copy {
       max-width: 420px;
       margin: 14px auto 23px;
@@ -557,9 +569,10 @@
           <section class="result-screen" aria-labelledby="result-title">
             <div class="result-emoji" aria-hidden="true">${reaction}</div>
             <p class="eyebrow">Mission complete</p>
-            <h1 id="result-title" tabindex="-1">${title}</h1>
+            <h1 id="result-title" aria-describedby="result-score-announcement" tabindex="-1">${title}</h1>
+            <p class="visually-hidden" id="result-score-announcement">You scored ${score} out of ${questions.length}.</p>
             <p class="result-copy">${message}</p>
-            <div class="result-score">You scored <span id="result-score">0</span> out of ${questions.length}</div>
+            <div class="result-score" aria-hidden="true">You scored <span id="result-score">0</span> out of ${questions.length}</div>
             <button class="primary-button" id="restart-button" type="button">Play again <span aria-hidden="true">↻</span></button>
           </section>`;
         footerNote.textContent = "Thanks for exploring with Orbit Academy";
